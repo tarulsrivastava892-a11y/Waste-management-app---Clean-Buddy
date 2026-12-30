@@ -1,0 +1,7 @@
+{
+  "name": "CLEAN BUDDY",
+  "description": "CLEAN BUDDY helps you care for your community with smarter waste habits.",
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

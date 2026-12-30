@@ -1,0 +1,317 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Primitive helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email.lower() == 'tarulsrivastava892@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidLat(val) {
+      return (val is int || val is float) && val >= -90 && val <= 90;
+    }
+
+    function isValidLng(val) {
+      return (val is int || val is float) && val >= -180 && val <= 180;
+    }
+
+    function isValidPhotoData(val) {
+      return val is string
+        && val.size() >= 30
+        && val.size() <= 160000
+        && val.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$');
+    }
+
+    // ---- Validation blueprints (never use existing() or diff() here) ----
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 254
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.role is string && data.role in ['member', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['reference', 'userId', 'issueType', 'location', 'note', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['reference', 'userId', 'issueType', 'urgency', 'location', 'lat', 'lng', 'note', 'photoData', 'status', 'createdAt', 'updatedAt'])
+        && data.reference is string && data.reference.size() >= 4 && data.reference.size() <= 24
+        && data.reference.matches('^CB-[A-Z0-9]+$')
+        && data.userId is string && isValidId(data.userId)
+        && data.issueType is string && data.issueType in ['Litter on the street', 'Overflowing bin', 'Illegal dumping', 'Other']
+        && (!('urgency' in data) || (data.urgency is string && data.urgency in ['Normal', 'High', 'Urgent']))
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 180
+        && (!('lat' in data) || isValidLat(data.lat))
+        && (!('lng' in data) || isValidLng(data.lng))
+        && (('lat' in data) == ('lng' in data))
+        && data.note is string && data.note.size() <= 1000
+        && (!('photoData' in data) || isValidPhotoData(data.photoData))
+        && data.status is string && data.status in ['Received', 'In progress', 'Resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEscalation(data) {
+      return data.keys().hasAll(['userId', 'reportId', 'reportRef', 'location', 'reason', 'details', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'reportId', 'reportRef', 'location', 'reason', 'details', 'status', 'createdAt', 'updatedAt'])
+        && data.userId is string && isValidId(data.userId)
+        && data.reportId is string && isValidId(data.reportId)
+        && data.reportRef is string && data.reportRef.size() >= 4 && data.reportRef.size() <= 24
+        && data.reportRef.matches('^CB-[A-Z0-9]+$')
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 180
+        && data.reason is string && data.reason in ['Still not cleaned', 'Partially cleaned', 'Marked resolved incorrectly', 'No response yet', 'Other']
+        && data.details is string && data.details.size() >= 1 && data.details.size() <= 1000
+        && data.status is string && data.status in ['Open', 'Under review', 'Resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPickupRequest(data) {
+      return data.keys().hasAll(['userId', 'wasteType', 'location', 'preferredDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'wasteType', 'location', 'preferredDate', 'timeSlot', 'photoData', 'status', 'createdAt', 'updatedAt'])
+        && data.userId is string && isValidId(data.userId)
+        && data.wasteType is string && data.wasteType in ['Dry recyclables', 'E-waste', 'Garden waste', 'Other']
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 180
+        && data.preferredDate is string && data.preferredDate.size() <= 10
+        && data.preferredDate.matches('^(|\\d{4}-\\d{2}-\\d{2})$')
+        && (!('timeSlot' in data) || (data.timeSlot is string && data.timeSlot in ['Morning (8-11 AM)', 'Afternoon (12-4 PM)', 'Evening (4-7 PM)', 'Anytime']))
+        && (!('photoData' in data) || isValidPhotoData(data.photoData))
+        && data.status is string && data.status in ['Requested', 'Scheduled', 'Completed', 'Cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['userId', 'rating', 'message', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'rating', 'stars', 'category', 'message', 'createdAt'])
+        && data.userId is string && isValidId(data.userId)
+        && data.rating is string && data.rating in ['Great', 'Good', 'Could be better']
+        && (!('stars' in data) || (data.stars is int && data.stars >= 1 && data.stars <= 5))
+        && (!('category' in data) || (data.category is string && data.category in ['App experience', 'AI Bin scanner', 'Pickup service', 'Report tracking', 'Suggestion', 'Bug report']))
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReminder(data) {
+      return data.keys().hasAll(['userId', 'title', 'remindAt', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'remindAt', 'repeat', 'completed', 'createdAt'])
+        && data.userId is string && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.remindAt is string && data.remindAt.size() <= 40
+        && (!('repeat' in data) || (data.repeat is string && data.repeat in ['None', 'Daily', 'Weekly', 'Monthly']))
+        && (!('completed' in data) || data.completed is bool)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHotspot(data) {
+      return data.keys().hasAll(['location', 'reportCount', 'updatedAt'])
+        && data.keys().hasOnly(['location', 'reportCount', 'lat', 'lng', 'updatedAt'])
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 180
+        && data.reportCount is int && data.reportCount >= 1
+        && (!('lat' in data) || isValidLat(data.lat))
+        && (!('lng' in data) || isValidLng(data.lng))
+        && (('lat' in data) == ('lng' in data))
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Collections ----
+
+    // User profiles (PII: owner or verified admin only)
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && isOwner(userId)
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().role == 'member'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId)
+            && incoming().email == existing().email
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])) ||
+          (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Waste reports (owner or verified admin)
+    match /reports/{reportId} {
+      allow get: if isVerified() && isValidId(reportId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Received'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().userId == existing().userId
+        && incoming().reference == existing().reference
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // Follow-up escalations when a reported issue is unresolved (owner or verified admin)
+    match /escalations/{escalationId} {
+      allow get: if isVerified() && isValidId(escalationId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(escalationId)
+        && isValidEscalation(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/reports/$(incoming().reportId))
+        && get(/databases/$(database)/documents/reports/$(incoming().reportId)).data.userId == request.auth.uid
+        && get(/databases/$(database)/documents/reports/$(incoming().reportId)).data.reference == incoming().reportRef;
+      allow update: if isVerified()
+        && isValidId(escalationId)
+        && isValidEscalation(incoming())
+        && incoming().userId == existing().userId
+        && incoming().reportId == existing().reportId
+        && incoming().reportRef == existing().reportRef
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(escalationId) && isAdmin();
+    }
+
+    // Pickup requests (owner can cancel Requested; admin manages statuses)
+    match /pickupRequests/{pickupId} {
+      allow get: if isVerified() && isValidId(pickupId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(pickupId)
+        && isValidPickupRequest(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Requested'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(pickupId)
+        && isValidPickupRequest(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().userId == request.auth.uid
+            && existing().status == 'Requested'
+            && incoming().status == 'Cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isValidId(pickupId) && isAdmin();
+    }
+
+    // Resident feedback (owner can create/read own; admin can list all)
+    match /feedback/{feedbackId} {
+      allow get: if isVerified() && isValidId(feedbackId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(feedbackId)
+        && isValidFeedback(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(feedbackId) && isAdmin();
+    }
+
+    // Personal habit reminders (owner only)
+    match /reminders/{reminderId} {
+      allow get: if isVerified() && isValidId(reminderId) && existing().userId == request.auth.uid;
+      allow list: if isVerified() && existing().userId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(reminderId)
+        && isValidReminder(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerified()
+        && isValidId(reminderId)
+        && isValidReminder(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'remindAt', 'repeat', 'completed']);
+      allow delete: if isVerified() && isValidId(reminderId) && existing().userId == request.auth.uid;
+    }
+
+    // Aggregated non-PII community hotspots
+    match /hotspots/{hotspotId} {
+      allow get: if isVerified() && isValidId(hotspotId);
+      allow list: if isVerified() && existing().reportCount >= 1;
+      allow create: if isVerified()
+        && isValidId(hotspotId)
+        && isValidHotspot(incoming())
+        && incoming().reportCount == 1
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(hotspotId)
+        && isValidHotspot(incoming())
+        && incoming().location == existing().location
+        && incoming().reportCount == existing().reportCount + 1
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['reportCount', 'updatedAt', 'lat', 'lng']);
+      allow delete: if isValidId(hotspotId) && isAdmin();
+    }
+
+    // Admin marker collection (console-managed only)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list, create, update, delete: if false;
+    }
+  }
+}

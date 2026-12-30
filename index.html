@@ -8,37 +8,51 @@
   <title>CLEAN BUDDY — Together for cleaner tomorrow</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 </head>
 <body>
-  <div class="auth-view" id="auth-view">
-    <header class="auth-top"><a class="brand" href="#"><span class="brand-icon">♻</span><span>CLEAN <b>BUDDY</b></span></a><span class="slogan">Together for cleaner tomorrow</span><a class="help" href="mailto:hello@cleanbuddy.org">Need help?</a></header>
+  <div class="boot-screen" id="boot-screen" aria-live="polite"><div class="boot-mark"><span class="brand-icon">♻</span><span>CLEAN <b>BUDDY</b></span></div></div>
+  <div class="auth-view" id="auth-view" hidden>
+    <header class="auth-top"><a class="brand" href="#"><span class="brand-icon">♻</span><span>CLEAN <b>BUDDY</b></span></a><span class="slogan">Together for cleaner tomorrow</span><div class="auth-top-right"><div class="lang-switch" role="group" aria-label="Language"><button type="button" data-set-lang="en">EN</button><button type="button" data-set-lang="hi">हिंदी</button></div><button class="help help-btn" type="button" data-open-help="auth">Need help?</button></div></header>
     <main class="auth-layout">
       <section class="hero"><span class="eyebrow">SMALL STEPS, BIG CHANGE</span><h1>A cleaner world<br>starts <em>with us.</em></h1><p>Build good habits, care for your neighborhood, and make every little action count.</p><div class="hero-art" aria-hidden="true"><span class="art-sun"></span><span class="art-hill"></span><span class="art-bin">♻</span><span class="art-leaf">✦</span></div><div class="hero-foot">🌱 &nbsp; Better habits, brighter future</div></section>
       <section class="auth-card" aria-labelledby="auth-title">
         <div class="auth-heading"><span class="eyebrow" id="form-kicker">WELCOME BACK</span><h2 id="auth-title">Let’s get you <em>in.</em></h2><p id="auth-subtitle">Sign in to keep your good work going.</p></div>
         <form id="auth-form" novalidate>
-          <div class="field" id="name-field" hidden><label for="name">Your name</label><input id="name" autocomplete="name" placeholder="e.g. Aanya Sharma"></div>
-          <div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com" required><small class="error" id="email-error"></small></div>
-          <div class="field"><div class="label-row"><label for="password">Password</label><button class="plain-button" type="button" id="generate-password">Generate one</button></div><div class="password-row"><input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters" required><button type="button" class="eye" id="toggle-password" aria-label="Show password">◉</button></div><small class="error" id="password-error"></small></div>
+          <div class="field" id="name-field" hidden><label for="name">Your name</label><input id="name" maxlength="80" autocomplete="name" placeholder="e.g. Aanya Sharma"><small class="error" id="name-error"></small></div>
+          <div class="field" id="email-field"><label for="email">Email address</label><input id="email" type="email" maxlength="254" autocomplete="email" placeholder="you@gmail.com" required><small class="error" id="email-error"></small></div>
+          <div class="field" id="password-field"><div class="label-row"><label for="password">Password</label><button class="plain-button" type="button" id="generate-password">Generate one</button></div><div class="password-row"><input id="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button type="button" class="eye" id="toggle-password" aria-label="Show password">◉</button></div><small class="error" id="password-error"></small><ul class="password-rules" id="password-rules" hidden aria-live="polite"><li data-rule="length">8+ characters</li><li data-rule="upper">1 uppercase letter</li><li data-rule="lower">1 lowercase letter</li><li data-rule="number">1 number</li><li data-rule="symbol">1 special character</li></ul></div>
           <div class="form-row" id="login-options"><label class="remember"><input type="checkbox" id="remember"> Remember me</label><button class="plain-button" type="button" id="forgot-password">Forgot password?</button></div>
-          <div class="field" id="otp-field" hidden><label for="otp-code">Email verification code</label><input id="otp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter the 6-digit code"><small class="error" id="otp-error"></small><button class="plain-button" id="resend-otp" type="button">Resend code</button></div>
+          <div class="verify-panel" id="verify-panel" hidden>
+            <div class="verify-badge" aria-hidden="true">✉</div>
+            <h3>Check your inbox to verify</h3>
+            <p>We sent a verification link to <strong id="verify-email-label"></strong>. Open the link (check spam too), then click below to continue.</p>
+            <button class="primary-button" type="button" id="check-verified"><span>I’ve verified my email</span><span>✓</span></button>
+            <div class="verify-actions">
+              <button class="plain-button" type="button" id="resend-verification">Resend verification email</button>
+              <button class="plain-button muted-link" type="button" id="cancel-verification">Use a different email</button>
+            </div>
+          </div>
           <div class="message" id="form-notice" role="status" aria-live="polite" hidden></div>
           <button class="primary-button" id="submit-button" type="submit"><span id="submit-label">Log in with email</span><span>↗</span></button>
         </form>
+        <div class="auth-divider" id="auth-divider"><span>or</span></div>
+        <button class="google-button" id="google-signin" type="button"><span class="google-mark" aria-hidden="true">G</span><span>Continue with Google</span></button>
         <div class="switch-auth" id="switch-auth">Don’t have an account? <button class="plain-button" type="button" id="register-toggle">Register</button></div>
-        <div class="fine-print">Your details stay private and secure.</div>
+        <div class="fine-print">Accounts require a verified email address and a strong password. <button class="plain-button" type="button" data-open-privacy>Privacy Policy</button></div>
       </section>
     </main>
-    <footer class="auth-footer"><span>© 2026 CLEAN BUDDY</span><span>Small steps. Cleaner streets. ♥</span><span>Made for a greener tomorrow</span></footer>
+    <footer class="auth-footer"><span>© 2026 CLEAN BUDDY</span><span>Small steps. Cleaner streets. ♥</span><div class="footer-links"><button class="plain-button footer-privacy-link" type="button" data-open-help="auth">Help &amp; Tutorial</button><button class="plain-button footer-privacy-link" type="button" data-open-privacy>Privacy Policy</button></div></footer>
   </div>
 
   <div class="awareness-view" id="awareness-view" hidden>
     <header class="awareness-header">
       <a class="brand" href="#awareness"><span class="brand-icon">♻</span><span>CLEAN <b>BUDDY</b></span></a>
       <span class="awareness-header-label">A QUICK GUIDE TO WASTE</span>
-      <button class="skip-button" type="button" data-enter-dashboard>Skip to dashboard <span>→</span></button>
+      <div class="awareness-header-right"><div class="lang-switch" role="group" aria-label="Language"><button type="button" data-set-lang="en">EN</button><button type="button" data-set-lang="hi">हिंदी</button></div><button class="skip-button" type="button" data-enter-dashboard><span class="skip-label">Skip to dashboard</span> <span>→</span></button></div>
     </header>
     <main class="awareness-content" id="awareness">
       <section class="awareness-hero">
@@ -46,54 +60,74 @@
           <span class="eyebrow">SMALL HABITS. BIG IMPACT.</span>
           <h1>A cleaner community<br><em>starts with you.</em></h1>
           <p>Sorting waste at the source makes recycling easier, reduces pollution, and helps keep our neighborhoods healthy.</p>
-          <div class="habit-chips" aria-label="Four simple habits"><span>↘ Reduce</span><span>↻ Reuse</span><span>♻ Recycle</span><span>✿ Compost</span></div>
+          <div class="habit-chips" aria-label="Four simple habits">
+            <a class="chip-link" href="https://www.epa.gov/recycle/reducing-waste-what-you-can-do" target="_blank" rel="noopener noreferrer"><span>↘ Reduce</span><i aria-hidden="true">↗</i></a>
+            <a class="chip-link" href="https://www.earthday.org/earth-day-tips/" target="_blank" rel="noopener noreferrer"><span>↻ Reuse</span><i aria-hidden="true">↗</i></a>
+            <a class="chip-link" href="https://www.epa.gov/recycle/recycling-basics-and-benefits" target="_blank" rel="noopener noreferrer"><span>♻ Recycle</span><i aria-hidden="true">↗</i></a>
+            <a class="chip-link" href="https://www.epa.gov/recycle/composting-home" target="_blank" rel="noopener noreferrer"><span>✿ Compost</span><i aria-hidden="true">↗</i></a>
+          </div>
+          <p class="awareness-tap-hint" id="awareness-tap-hint">Tap any card, habit, or fact below to read a related article online ↗</p>
         </div>
-        <aside class="start-card">
+        <a class="start-card aw-interactive-card" href="https://www.epa.gov/recycle" target="_blank" rel="noopener noreferrer">
+          <span class="aw-card-arrow" aria-hidden="true">↗</span>
           <span class="start-card-icon" aria-hidden="true">🌱</span>
           <span class="eyebrow">START HERE</span>
           <h2>Sort it where it starts.</h2>
           <p>Keep different kinds of waste separate at home, school, or work. A small step makes collection and recovery much easier.</p>
-        </aside>
+          <span class="aw-read-tag">Read guide ↗</span>
+        </a>
       </section>
 
       <section class="awareness-section sorting-section" aria-labelledby="sorting-title">
         <div class="awareness-section-heading"><div><span class="eyebrow">WASTE SEGREGATION</span><h2 id="sorting-title">Know what goes where</h2></div><p>Use the right bin and keep recyclable items clean and dry.</p></div>
         <div class="sorting-grid">
-          <article class="sorting-card wet-card"><div class="bin-illustration" aria-hidden="true"><span>✿</span></div><div class="sorting-card-content"><span class="bin-label">GREEN BIN · WET</span><h3>Food & garden waste</h3><ul><li>Food scraps</li><li>Vegetable peels</li><li>Garden waste</li></ul></div><span class="bin-action">Compost when possible</span></article>
-          <article class="sorting-card dry-card"><div class="bin-illustration" aria-hidden="true"><span>♻</span></div><div class="sorting-card-content"><span class="bin-label">BLUE BIN · DRY</span><h3>Recyclables</h3><ul><li>Paper & cardboard</li><li>Plastic & metal</li><li>Glass</li></ul></div><span class="bin-action">Keep clean and dry</span></article>
-          <article class="sorting-card hazard-card"><div class="bin-illustration" aria-hidden="true"><span>!</span></div><div class="sorting-card-content"><span class="bin-label">RED / SPECIAL · HAZARDOUS</span><h3>Handle with care</h3><ul><li>Batteries & e-waste</li><li>Chemicals</li><li>Medical waste</li></ul></div><span class="bin-action">Use a special collection point</span></article>
+          <a class="sorting-card wet-card aw-interactive-card" href="https://www.epa.gov/recycle/composting-home" target="_blank" rel="noopener noreferrer"><span class="aw-card-arrow" aria-hidden="true">↗</span><div class="bin-illustration" aria-hidden="true"><span>✿</span></div><div class="sorting-card-content"><span class="bin-label">GREEN BIN · WET</span><h3>Food &amp; garden waste</h3><ul><li>Food scraps</li><li>Vegetable peels</li><li>Garden waste</li></ul></div><span class="bin-action">Compost when possible</span></a>
+          <a class="sorting-card dry-card aw-interactive-card" href="https://www.epa.gov/recycle/how-do-i-recycle-common-recyclables" target="_blank" rel="noopener noreferrer"><span class="aw-card-arrow" aria-hidden="true">↗</span><div class="bin-illustration" aria-hidden="true"><span>♻</span></div><div class="sorting-card-content"><span class="bin-label">BLUE BIN · DRY</span><h3>Recyclables</h3><ul><li>Paper &amp; cardboard</li><li>Plastic &amp; metal</li><li>Glass</li></ul></div><span class="bin-action">Keep clean and dry</span></a>
+          <a class="sorting-card hazard-card aw-interactive-card" href="https://www.epa.gov/hw/household-hazardous-waste-hhw" target="_blank" rel="noopener noreferrer"><span class="aw-card-arrow" aria-hidden="true">↗</span><div class="bin-illustration" aria-hidden="true"><span>!</span></div><div class="sorting-card-content"><span class="bin-label">RED / SPECIAL · HAZARDOUS</span><h3>Handle with care</h3><ul><li>Batteries &amp; e-waste</li><li>Chemicals</li><li>Medical waste</li></ul></div><span class="bin-action">Use a special collection point</span></a>
         </div>
-        <p class="local-guidance">Bin colors can vary by area. Check your local collection rules, especially for hazardous and medical waste.</p>
+        <div class="local-guidance-row">
+          <p class="local-guidance">Bin colors can vary by area. Check your local collection rules, especially for hazardous and medical waste.</p>
+          <div class="extra-guide-links">
+            <a href="https://www.epa.gov/recycle/electronics-donation-and-recycling" target="_blank" rel="noopener noreferrer">E-waste guide ↗</a>
+            <a href="https://www.epa.gov/recycle/used-household-batteries" target="_blank" rel="noopener noreferrer">Battery safety ↗</a>
+            <a href="https://www.who.int/news-room/fact-sheets/detail/health-care-waste" target="_blank" rel="noopener noreferrer">Medical waste ↗</a>
+          </div>
+        </div>
       </section>
 
       <section class="awareness-lower-grid">
         <div class="why-card awareness-section" aria-labelledby="why-title">
           <span class="eyebrow">WHY IT MATTERS</span><h2 id="why-title">A cleaner city means a healthier you.</h2>
           <div class="benefit-grid">
-            <article class="benefit-item"><span aria-hidden="true">🍃</span><div><h3>Less pollution</h3><p>Helps keep our air, water, and soil clean.</p></div></article>
-            <article class="benefit-item"><span aria-hidden="true">♡</span><div><h3>Better health</h3><p>Reduces disease risks and helps keep communities safe.</p></div></article>
-            <article class="benefit-item"><span aria-hidden="true">♻</span><div><h3>Conserved resources</h3><p>More recycling means less waste sent to landfills.</p></div></article>
-            <article class="benefit-item"><span aria-hidden="true">⌂</span><div><h3>Stronger communities</h3><p>Cleaner, safer, more beautiful neighborhoods benefit everyone.</p></div></article>
+            <a class="benefit-item aw-interactive-item" href="https://www.earthday.org/fact-sheet-plastics-in-the-ocean/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🍃</span><div><h3>Less pollution</h3><p>Helps keep our air, water, and soil clean.</p><span class="aw-inline-read">Read article ↗</span></div></a>
+            <a class="benefit-item aw-interactive-item" href="https://www.who.int/news-room/fact-sheets/detail/ambient-(outdoor)-air-quality-and-health" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♡</span><div><h3>Better health</h3><p>Reduces disease risks and helps keep communities safe.</p><span class="aw-inline-read">Read article ↗</span></div></a>
+            <a class="benefit-item aw-interactive-item" href="https://www.epa.gov/circulareconomy" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♻</span><div><h3>Conserved resources</h3><p>More recycling means less waste sent to landfills.</p><span class="aw-inline-read">Read article ↗</span></div></a>
+            <a class="benefit-item aw-interactive-item" href="https://www.epa.gov/recycle/america-recycles-day" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">⌂</span><div><h3>Stronger communities</h3><p>Cleaner, safer, more beautiful neighborhoods benefit everyone.</p><span class="aw-inline-read">Read article ↗</span></div></a>
           </div>
         </div>
         <div class="tips-card awareness-section" aria-labelledby="tips-title">
           <span class="eyebrow">SIMPLE WASTE MANAGEMENT TIPS</span><h2 id="tips-title">Four good habits to keep</h2>
           <div class="tip-list">
-            <article class="tip-item"><span aria-hidden="true">🧴</span><div><h3>Reduce</h3><p>Avoid single-use plastics and choose reusable products.</p></div></article>
-            <article class="tip-item"><span aria-hidden="true">↻</span><div><h3>Reuse</h3><p>Give items a second life whenever possible.</p></div></article>
-            <article class="tip-item"><span aria-hidden="true">♻</span><div><h3>Recycle</h3><p>Separate materials and put them in the right bin.</p></div></article>
-            <article class="tip-item"><span aria-hidden="true">🌿</span><div><h3>Compost</h3><p>Turn suitable organic waste into nutrient-rich compost.</p></div></article>
+            <a class="tip-item aw-interactive-item" href="https://www.epa.gov/recycle/reducing-waste-what-you-can-do" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🧴</span><div><h3>Reduce</h3><p>Avoid single-use plastics and choose reusable products.</p><span class="aw-inline-read">Read guide ↗</span></div></a>
+            <a class="tip-item aw-interactive-item" href="https://www.epa.gov/smm/sustainable-materials-management-basics" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↻</span><div><h3>Reuse</h3><p>Give items a second life whenever possible.</p><span class="aw-inline-read">Read guide ↗</span></div></a>
+            <a class="tip-item aw-interactive-item" href="https://www.epa.gov/recycle/frequent-questions-recycling" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♻</span><div><h3>Recycle</h3><p>Separate materials and put them in the right bin.</p><span class="aw-inline-read">Read guide ↗</span></div></a>
+            <a class="tip-item aw-interactive-item" href="https://www.epa.gov/recycle/composting-home" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🌿</span><div><h3>Compost</h3><p>Turn suitable organic waste into nutrient-rich compost.</p><span class="aw-inline-read">Read guide ↗</span></div></a>
           </div>
         </div>
       </section>
 
       <section class="facts-card awareness-section" aria-labelledby="facts-title">
         <div class="facts-heading"><span class="facts-icon" aria-hidden="true">✦</span><div><span class="eyebrow">DID YOU KNOW?</span><h2 id="facts-title">Small choices add up.</h2></div></div>
-        <ul class="facts-list"><li>Recycling one ton of paper can save about 17 trees.</li><li>Food waste in landfills produces methane, a harmful greenhouse gas.</li><li>Recycling plastic can use up to 80% less energy than making it new.</li><li>Separating waste can increase recycling rates by up to 50%.</li></ul>
+        <ul class="facts-list">
+          <li><a class="fact-link" href="https://www.epa.gov/facts-and-figures-about-materials-waste-and-recycling/paper-and-paperboard-material-specific-data" target="_blank" rel="noopener noreferrer"><span>Recycling one ton of paper can save about 17 trees.</span><i aria-hidden="true">↗</i></a></li>
+          <li><a class="fact-link" href="https://www.epa.gov/lmop/basic-information-about-landfill-gas" target="_blank" rel="noopener noreferrer"><span>Food waste in landfills produces methane, a harmful greenhouse gas.</span><i aria-hidden="true">↗</i></a></li>
+          <li><a class="fact-link" href="https://www.epa.gov/facts-and-figures-about-materials-waste-and-recycling/plastics-material-specific-data" target="_blank" rel="noopener noreferrer"><span>Recycling plastic can use up to 80% less energy than making it new.</span><i aria-hidden="true">↗</i></a></li>
+          <li><a class="fact-link" href="https://www.epa.gov/recycle/how-do-i-recycle-common-recyclables" target="_blank" rel="noopener noreferrer"><span>Separating waste can increase recycling rates by up to 50%.</span><i aria-hidden="true">↗</i></a></li>
+        </ul>
         <div class="facts-art" aria-hidden="true">🌍</div>
       </section>
 
-      <footer class="awareness-footer"><p>Every small action counts. Sort it right and help keep your community clean.</p><button class="primary-button continue-button" type="button" data-enter-dashboard><span>Continue to your dashboard</span><span>↗</span></button></footer>
+      <footer class="awareness-footer"><p>Every small action counts. Sort it right and help keep your community clean. <button class="plain-button footer-privacy-link" type="button" data-open-help="dashboard">Help &amp; Tutorial</button> <button class="plain-button footer-privacy-link" type="button" data-open-privacy>Privacy Policy</button></p><button class="primary-button continue-button" type="button" data-enter-dashboard><span>Continue to your dashboard</span><span>↗</span></button></footer>
     </main>
   </div>
 
@@ -101,7 +135,7 @@
     <header class="app-header">
       <a class="brand" href="#dashboard"><span class="brand-icon">♻</span><span>CLEAN <b>BUDDY</b></span></a>
       <div class="header-slogan">Together for a cleaner tomorrow</div>
-      <div class="header-actions"><div class="points-pill" aria-label="Your points"><span>✦</span><strong id="points-total">120</strong><small>POINTS</small></div><button class="scan-button" id="scan-button" aria-label="Scan waste with the camera to find the right bin">▦ <span>AI Bin scanner</span></button><button class="settings-button" id="settings-button" aria-label="Settings" title="Settings">⚙</button><div class="avatar" id="user-avatar" aria-label="Your profile">A</div></div>
+      <div class="header-actions"><div class="lang-switch compact-lang" role="group" aria-label="Language"><button type="button" data-set-lang="en">EN</button><button type="button" data-set-lang="hi">हिंदी</button></div><button class="points-pill" id="points-pill" type="button" aria-label="View your points and monthly fee discount" title="Points &amp; fee discount"><span>✦</span><strong id="points-total">50</strong><small>POINTS</small></button><button class="scan-button" id="scan-button" aria-label="Scan waste with the camera to find the right bin"><svg class="scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a2 2 0 0 1 2-2h2"/><path d="M16 3h2a2 2 0 0 1 2 2v2"/><path d="M20 17v2a2 2 0 0 1-2 2h-2"/><path d="M8 21H6a2 2 0 0 1-2-2v-2"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>AI Bin scanner</span></button><button class="settings-button help-icon-button" id="help-button" type="button" data-open-help="dashboard" aria-label="Help and tutorial" title="Help &amp; Tutorial">?</button><button class="settings-button" id="settings-button" aria-label="Settings" title="Settings">⚙</button><div class="avatar" id="user-avatar" aria-label="Your profile">A</div></div>
     </header>
     <main class="dashboard" id="dashboard">
       <section class="welcome-row"><div><span class="eyebrow">YOUR COMMUNITY, YOUR IMPACT</span><h1>Welcome, <span id="user-name">friend</span> <span class="wave">✦</span></h1><p>One small action at a time makes a cleaner neighborhood.</p></div><div class="date-card"><span>YOUR IMPACT SO FAR</span><strong>🌿 <b id="impact-count">0</b> actions</strong><small>Every good deed adds up.</small></div></section>
@@ -114,11 +148,37 @@
         <button class="action-card" data-section="hotspots"><span class="card-icon yellow">✺</span><span class="card-arrow">↗</span><strong>Community hotspots</strong><small>See where your neighborhood needs a hand.</small><span class="card-link">Explore the map →</span></button>
         <button class="action-card" data-section="feedback"><span class="card-icon pink">♡</span><span class="card-arrow">↗</span><strong>Share feedback</strong><small>Help us make CLEAN BUDDY even better.</small><span class="card-link">Tell us more →</span></button>
         <button class="action-card" data-section="reminder"><span class="card-icon purple">◷</span><span class="card-arrow">↗</span><strong>Send a reminder</strong><small>A gentle nudge for your next good habit.</small><span class="card-link">Create reminder →</span></button>
-        <button class="action-card" id="admin-action" data-section="admin" hidden><span class="card-icon purple">▤</span><span class="card-arrow">↗</span><strong>Admin dashboard</strong><small>Review community reports, pickups, and feedback.</small><span class="card-link">Open admin view →</span></button>
         </div>
       </section>
       <section class="bottom-banner"><span class="banner-icon">♻</span><div><strong>Every small action counts.</strong><p>Sort it right, keep it green, and inspire your community.</p></div><span class="banner-leaf">✦</span></section>
+      <footer class="dashboard-footer"><span>© 2026 CLEAN BUDDY</span><button class="plain-button footer-privacy-link" type="button" data-open-help="dashboard">Help &amp; Tutorial</button><button class="plain-button footer-privacy-link" type="button" data-open-privacy>Privacy Policy</button><a class="footer-privacy-link" href="mailto:hello@cleanbuddy.org">Contact</a></footer>
     </main>
+    <section class="tab-page" id="tab-view" aria-labelledby="tab-title" hidden>
+      <div class="tab-page-card">
+        <div class="tab-page-top">
+          <button class="back-dash-btn" id="tab-back" type="button">← Back to dashboard</button>
+          <span class="eyebrow" id="tab-kicker">CLEAN BUDDY</span>
+        </div>
+        <div class="tab-page-head">
+          <h1 id="tab-title"></h1>
+          <p id="tab-copy"></p>
+        </div>
+        <div class="tab-layout" id="tab-layout">
+          <div class="tab-main-pane">
+            <div id="tab-fields"></div>
+            <div class="dialog-message" id="tab-message" role="status" aria-live="polite" hidden></div>
+            <button class="primary-button tab-submit-btn" id="tab-submit" type="button">Continue <span>↗</span></button>
+          </div>
+          <div class="tab-side-pane" id="tab-side" hidden></div>
+        </div>
+      </div>
+    </section>
+    <aside class="points-toast" id="points-toast" role="status" aria-live="polite" hidden>
+      <button class="points-toast-close" id="points-toast-close" type="button" aria-label="Dismiss">×</button>
+      <div class="points-toast-head"><span class="points-toast-icon" aria-hidden="true">🎁</span><div><strong id="points-toast-title">Welcome gift: +50 points!</strong><span class="points-toast-badge" id="points-toast-badge">5% OFF monthly fee</span></div></div>
+      <p id="points-toast-body">Earn +10 points for every successful waste report and unlock bigger discounts on your monthly garbage picker fee.</p>
+      <div class="points-toast-actions"><button class="points-toast-link" id="points-toast-details" type="button">View discount tiers →</button><button class="points-toast-ok" id="points-toast-ok" type="button">Got it</button></div>
+    </aside>
     <nav class="mobile-nav" aria-label="Dashboard actions"><button class="active" data-section="home">⌂<span>Home</span></button><button data-section="report">＋<span>Report</span></button><button data-section="pickup">♻<span>Pickup</span></button><button id="mobile-settings">⚙<span>Settings</span></button></nav>
   </div>
 

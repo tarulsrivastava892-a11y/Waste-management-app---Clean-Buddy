@@ -1,0 +1,399 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated CLEAN BUDDY member account profile (PII isolated to owner and admins).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Verified account email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["member", "admin"],
+          "description": "Account role (always created as member on client)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "name", "email", "role", "createdAt", "updatedAt"]
+    },
+    "WasteReport": {
+      "title": "WasteReport",
+      "description": "A neighborhood waste issue reported by a verified user.",
+      "type": "object",
+      "properties": {
+        "reference": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^CB-[A-Z0-9]+$",
+          "description": "Human-readable report tracking code."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "issueType": {
+          "type": "string",
+          "enum": ["Litter on the street", "Overflowing bin", "Illegal dumping", "Other"],
+          "description": "Category of the reported waste issue."
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["Normal", "High", "Urgent"],
+          "description": "Optional severity/urgency level of the waste issue."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180,
+          "description": "Street or nearby landmark."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Optional GPS latitude (-90 to 90)."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Optional GPS longitude (-180 to 180)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional additional description."
+        },
+        "photoData": {
+          "type": "string",
+          "minLength": 30,
+          "maxLength": 160000,
+          "pattern": "^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$",
+          "description": "Compressed image proof data URL attached to prevent fake reports."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Received", "In progress", "Resolved"],
+          "description": "Current resolution status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when report was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when report was last updated."
+        }
+      },
+      "required": ["reference", "userId", "issueType", "location", "note", "status", "createdAt", "updatedAt"]
+    },
+    "IssueEscalation": {
+      "title": "IssueEscalation",
+      "description": "A follow-up request submitted by a verified user when a reported waste issue is still unresolved.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "reportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firestore document ID of the referenced WasteReport."
+        },
+        "reportRef": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^CB-[A-Z0-9]+$",
+          "description": "Human-readable tracking code of the referenced report."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180,
+          "description": "Location of the unresolved issue."
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["Still not cleaned", "Partially cleaned", "Marked resolved incorrectly", "No response yet", "Other"],
+          "description": "Reason the issue needs follow-up."
+        },
+        "details": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Additional follow-up details."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "Under review", "Resolved"],
+          "description": "Current escalation review status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when escalation was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when escalation was last updated."
+        }
+      },
+      "required": ["userId", "reportId", "reportRef", "location", "reason", "details", "status", "createdAt", "updatedAt"]
+    },
+    "PickupRequest": {
+      "title": "PickupRequest",
+      "description": "A recyclable waste pickup request submitted by a verified user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "wasteType": {
+          "type": "string",
+          "enum": ["Dry recyclables", "E-waste", "Garden waste", "Other"],
+          "description": "Category of waste for pickup."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180,
+          "description": "Pickup location or landmark."
+        },
+        "preferredDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$",
+          "description": "Optional preferred pickup date (YYYY-MM-DD)."
+        },
+        "timeSlot": {
+          "type": "string",
+          "enum": ["Morning (8-11 AM)", "Afternoon (12-4 PM)", "Evening (4-7 PM)", "Anytime"],
+          "description": "Optional preferred pickup time window."
+        },
+        "photoData": {
+          "type": "string",
+          "minLength": 30,
+          "maxLength": 160000,
+          "pattern": "^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$",
+          "description": "Compressed image proof data URL attached to verify waste for pickup."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Requested", "Scheduled", "Completed", "Cancelled"],
+          "description": "Current pickup request status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when pickup request was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when pickup request was last updated."
+        }
+      },
+      "required": ["userId", "wasteType", "location", "preferredDate", "status", "createdAt", "updatedAt"]
+    },
+    "FeedbackEntry": {
+      "title": "FeedbackEntry",
+      "description": "User feedback about the CLEAN BUDDY experience.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "rating": {
+          "type": "string",
+          "enum": ["Great", "Good", "Could be better"],
+          "description": "Experience rating summary."
+        },
+        "stars": {
+          "type": "number",
+          "description": "Optional 1 to 5 star rating."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["App experience", "AI Bin scanner", "Pickup service", "Report tracking", "Suggestion", "Bug report"],
+          "description": "Optional feedback category."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Feedback message text."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when feedback was submitted."
+        }
+      },
+      "required": ["userId", "rating", "message", "createdAt"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "A personal habit reminder created by a verified user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Reminder title."
+        },
+        "remindAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional ISO date-time string or empty string."
+        },
+        "repeat": {
+          "type": "string",
+          "enum": ["None", "Daily", "Weekly", "Monthly"],
+          "description": "Optional repeat cadence."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Optional completion status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when reminder was created."
+        }
+      },
+      "required": ["userId", "title", "remindAt", "createdAt"]
+    },
+    "Hotspot": {
+      "title": "Hotspot",
+      "description": "Aggregated non-PII report count for a normalized neighborhood location.",
+      "type": "object",
+      "properties": {
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180,
+          "description": "Display label for the neighborhood location."
+        },
+        "reportCount": {
+          "type": "number",
+          "description": "Total number of reports logged at this location (>= 1)."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Optional GPS latitude (-90 to 90)."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Optional GPS longitude (-180 to 180)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest report at this location."
+        }
+      },
+      "required": ["location", "reportCount", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Marker document granting admin privileges to a verified UID (managed via console only).",
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User account profiles isolated to owner and admins."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/WasteReport" },
+      "description": "Waste issue reports owned by users and readable by admins."
+    },
+    "/escalations/{escalationId}": {
+      "schema": { "$ref": "#/entities/IssueEscalation" },
+      "description": "Follow-up escalations linked to user-owned reports."
+    },
+    "/pickupRequests/{pickupId}": {
+      "schema": { "$ref": "#/entities/PickupRequest" },
+      "description": "Recyclable pickup requests owned by users and readable by admins."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackEntry" },
+      "description": "User feedback entries owned by users and readable by admins."
+    },
+    "/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/Reminder" },
+      "description": "Personal habit reminders accessible only to their owner."
+    },
+    "/hotspots/{hotspotId}": {
+      "schema": { "$ref": "#/entities/Hotspot" },
+      "description": "Aggregated non-PII location counts for community hotspots."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role marker documents (read-only for admins, no client writes)."
+    }
+  }
+}
